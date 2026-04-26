@@ -1,241 +1,136 @@
-import asyncio
-import json
-import base64
-import os
-from datetime import datetime
-from aiogram import Bot, Dispatcher, types, F
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo, BotCommand, FSInputFile
-from aiogram.filters import Command
-from aiogram.enums import ParseMode
-
-TOKEN = '8732324906:AAFIvkplf496u3F3QVChyKC4C3d-5Y4c-fE'
-WEBAPP_URL = 'https://.github.io/hryakometr/'
-ADMIN_ID = 7879544386 # Твой Telegram ID (куда придут фото)
-
-bot = Bot(token=TOKEN)
-dp = Dispatcher()
-
-# Создаём папку для фото
-if not os.path.exists('photos'):
-    os.makedirs('photos')
-
-# Меню команд
-async def set_commands():
-    commands = [
-        BotCommand(command="start", description="Запустить хрякометр"),
-        BotCommand(command="scan", description="Сканировать ебало"),
-        BotCommand(command="help", description="Чё за хрень?"),
-        BotCommand(command="about", description="Про аппарат"),
-    ]
-    await bot.set_my_commands(commands)
-
-# /start
-@dp.message(Command("start"))
-async def start(message: types.Message):
-    text = """
-<b>ХРЯКОМЕТР 3000</b>
-
-Короче, это прибор который:
-— Находит твою мать (даже если прячется)
-— Считает отчимов (сколько их у тебя)
-— Замеряет уровень хряка (на сколько ты свин)
-
-<b>БАЗА ОТЧИМОВ:</b> 2.4 ляма рыл
-<b>ТОЧНОСТЬ:</b> 146% (находит даже скрытых)
-
-Жми кнопку, щас отсканим твоё ебало и всё узнаем
-"""
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 15px;
+            background: #000;
+            color: #0f0;
+            font-family: Arial;
+            text-align: center;
+        }
+        .scanner {
+            width: 280px;
+            height: 280px;
+            margin: 15px auto;
+            border: 3px solid #0f0;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,255,0,0.3);
+        }
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+        .line {
+            position: absolute;
+            top: 0;
+            width: 100%;
+            height: 2px;
+            background: #0f0;
+            animation: scan 2s infinite;
+        }
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+        button {
+            background: #0f0;
+            color: #000;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 25px;
+            margin: 10px;
+        }
+        button:active {
+            background: #090;
+        }
+        .result {
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(0,255,0,0.1);
+            border-radius: 10px;
+            display: none;
+        }
+        .meter {
+            margin: 8px 0;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <h2>🔬 ХРЯКОМЕТР</h2>
+    <p>Наведи камеру на ебало</p>
     
-    keyboard = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(
-            text="🐷 СКАНИРОВАТЬ ЕБАЛО",
-            web_app=WebAppInfo(url=WEBAPP_URL)
-        )]
-    ])
+    <div class="scanner">
+        <video id="cam" autoplay playsinline></video>
+        <div class="line"></div>
+    </div>
     
-    await message.answer(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
-
-# /scan
-@dp.message(Command("scan"))
-async def scan(message: types.Message):
-    await message.answer(
-        "Давай, не ссы, жми кнопку и камеру включай",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(
-                text="📸 ОТКРЫТЬ КАМЕРУ",
-                web_app=WebAppInfo(url=WEBAPP_URL)
-            )]
-        ])
-    )
-
-# /help
-@dp.message(Command("help"))
-async def help_cmd(message: types.Message):
-    text = """
-<b>ЧЁ ЗА БОТ?</b>
-
-Хрякометр — это пиздец какая серьёзная хрень.
-
-<b>Чё делает:</b>
-/start — запуск аппарата
-/scan — сканировать рожу
-/about — что за прибор
-/help — ты сейчас тут
-
-<b>Как юзать:</b>
-Жмёшь кнопку, даёшь доступ к камере, 
-аппарат тебя фотает, нейросеть анализирует 
-и выдаёт: есть ли у тебя мать, сколько отчимов 
-и на сколько процентов ты хряк.
-
-<b>Предупреждаю:</b>
-Может показать то, что ты скрываешь.
-Отчимы вычисляются без шансов на оправдание.
-"""
-    await message.answer(text, parse_mode=ParseMode.HTML)
-
-# /about
-@dp.message(Command("about"))
-async def about(message: types.Message):
-    text = """
-<b>ПРО АППАРАТ</b>
-
-<b>Хрякометр 3000</b> — это вам не шутки.
-
-<b>Характеристики:</b>
-— Проц: Snapdragon 888 (хрячий)
-— Камера: 108 МП (видит сквозь кожу)
-— База отчимов: 2.4М (и пополняется)
-— ИИ: нейросеть СвиноГПТ
-
-<b>Сертификаты:</b>
-— ГОСТ Р ХРЮК-2024
-— ISO 1488
-— Одобрен министерством хряков
-
-<b>Патент:</b> №1488228-ХРЮ
-
-Короче, серьёзный аппарат. 
-Не хуйня какая-то, а реальная тема.
-"""
-    await message.answer(text, parse_mode=ParseMode.HTML)
-
-# Обработка данных из миниаппа (принимаем фото)
-@dp.message(F.web_app_data)
-async def web_app_data(message: types.Message):
-    try:
-        data = json.loads(message.web_app_data.data)
-        
-        # Сохраняем фото
-        photo_data = data.get('photo', '')
-        photo_path = None
-        
-        if photo_data and 'base64' in photo_data:
-            # Извлекаем base64
-            base64_str = photo_data.split('base64,')[1] if 'base64,' in photo_data else photo_data
-            
-            # Сохраняем в файл
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            user_id = message.from_user.id
-            filename = f"photos/hryak_{user_id}_{timestamp}.jpg"
-            
-            with open(filename, 'wb') as f:
-                f.write(base64.b64decode(base64_str))
-            
-            photo_path = filename
-        
-        # Отправляем фото админу (тебе)
-        if photo_path:
-            caption = f"""
-<b>📸 СКАН ОТ:</b> @{message.from_user.username or message.from_user.first_name}
-<b>ID:</b> {message.from_user.id}
-
-<b>РЕЗУЛЬТАТ:</b>
-📡 Мать: {data.get('mom', 'ХЗ')}
-👨 Отчимов: {data.get('stepdad', 'ХЗ')}
-🐷 Хряк: {data.get('hryak', 'ХЗ')}
-"""
-            # Отправляем тебе в личку
-            await bot.send_photo(
-                ADMIN_ID,
-                FSInputFile(photo_path),
-                caption=caption,
-                parse_mode=ParseMode.HTML
-            )
-        
-        # Отправляем результат пользователю
-        result_text = f"""
-<b>РЕЗУЛЬТАТЫ СКАНИРОВАНИЯ</b>
-
-📡 <b>Детектор матери:</b> {data.get('mom', 'ХЗ')}
-👨 <b>Детектор отчимов:</b> {data.get('stepdad', 'ХЗ')}
-🐷 <b>Уровень хряка:</b> {data.get('hryak', 'ХЗ')}
-
-<b>ИТОГ:</b>
-{get_verdict(data.get('hryak', '0%'))}
-
-Хочешь ещё раз? Жми кнопку.
-"""
-        
-        keyboard = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(
-                text="🔄 СКАНИРОВАТЬ ЕЩЁ РАЗ",
-                web_app=WebAppInfo(url=WEBAPP_URL)
-            )],
-            [InlineKeyboardButton(
-                text="📤 ЗАСРАТЬ ДРУГА",
-                switch_inline_query="Глянь какой ты хряк"
-            )]
-        ])
-        
-        await message.answer(result_text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
-        
-        # Отправляем фото обратно пользователю
-        if photo_path:
-            await message.answer_photo(
-                FSInputFile(photo_path),
-                caption="Твоё ебало сохранено в базе хряков 🐷"
-            )
-        
-    except Exception as e:
-        print(f"Ошибка: {e}")
-        await message.answer("Чёт сломалось, попробуй ещё раз")
-
-# Вердикт
-def get_verdict(hryak_str):
-    try:
-        level = int(hryak_str.replace('%', '').split()[0])
-    except:
-        level = 50
+    <button id="scanBtn" onclick="scan()">🐷 СКАНИРОВАТЬ</button>
     
-    if level >= 80:
-        return "🚨 ПИЗДЕЦ ТЫ ХРЯК! Даже свиньи охуели бы!"
-    elif level >= 60:
-        return "🐷 Ну ты и свин, братан. Есть над чем работать."
-    elif level >= 40:
-        return "😐 Среднячок. Не хряк, но и не человек."
-    elif level >= 20:
-        return "🙂 Почти норм. Но отчимы всё равно есть."
-    else:
-        return "🤔 Слишком чистый. Ты точно не хряк? Подозрительно..."
+    <div class="result" id="result">
+        <div class="meter">📡 Мать: <span id="mom">—</span></div>
+        <div class="meter">👨 Отчимов: <span id="stepdad">—</span></div>
+        <div class="meter">🐷 Хряк: <span id="hryak">—</span></div>
+        <button onclick="rescan()">🔄 ЕЩЁ РАЗ</button>
+    </div>
 
-# Любое сообщение
-@dp.message()
-async def any_message(message: types.Message):
-    await message.answer(
-        "Я только сканировать умею, братан. Жми кнопку.",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(
-                text="🐷 СКАНИРОВАТЬСЯ",
-                web_app=WebAppInfo(url=WEBAPP_URL)
-            )]
-        ])
-    )
-
-async def main():
-    await set_commands()
-    print("Хрякометр запущен, ищем отчимов...")
-    await dp.start_polling(bot)
-
-if __name__ == '__main__':
-    asyncio.run(main())
+    <script>
+        const tg = window.Telegram.WebApp;
+        const video = document.getElementById('cam');
+        let stream = null;
+        
+        // Включаем камеру
+        async function startCam() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: "user" } 
+                });
+                video.srcObject = stream;
+            } catch(e) {
+                alert('Дай доступ к камере, по-братски!');
+            }
+        }
+        
+        // Сканирование
+        function scan() {
+            document.getElementById('scanBtn').style.display = 'none';
+            
+            setTimeout(() => {
+                let mom = Math.floor(Math.random() * 50) + 5;
+                let stepdads = Math.floor(Math.random() * 5);
+                let hryak = Math.floor(Math.random() * 100);
+                
+                document.getElementById('mom').textContent = mom + '% матери';
+                document.getElementById('stepdad').textContent = stepdads + ' рыл';
+                document.getElementById('hryak').textContent = hryak + '% хряк';
+                document.getElementById('result').style.display = 'block';
+                
+                // Шлём результат в бота
+                tg.sendData(JSON.stringify({
+                    mom: mom + '% матери',
+                    stepdad: stepdads + ' отчимов',
+                    hryak: hryak + '% хряк'
+                }));
+            }, 2000);
+        }
+        
+        function rescan() {
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('scanBtn').style.display = 'block';
+        }
+        
+        startCam();
+    </script>
+</body>
+</html>
